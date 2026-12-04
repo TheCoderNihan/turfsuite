@@ -166,3 +166,7 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',), # Token must be sent using the Bearer authorization scheme
 }
 
+# CORS Configuration
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173" # Origin of react development server, Vite normally runs on 5173
+]
