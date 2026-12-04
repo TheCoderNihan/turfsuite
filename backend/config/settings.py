@@ -170,3 +170,6 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173" # Origin of react development server, Vite normally runs on 5173
 ]
+
+# Custom User model
+AUTH_USER_MODEL = 'accounts.User' # accounts is the django app containing our model
