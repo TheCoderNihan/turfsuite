@@ -1,6 +1,12 @@
 # To connect the registration view to an API URL
 
 from django.urls import path  # path allows us to define URL patterns
+
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+)
+
 from .views import (
     CustomerRegistrationView,
     TurfOwnerRegistrationView,
@@ -18,5 +24,19 @@ urlpatterns = [  # list containing the URL patterns for this application
         'register/owner/',
         TurfOwnerRegistrationView.as_view(),
         name = 'owner-register'
-    )
+    ),
+
+    # Login: Generates access and refresh tokens
+    path(
+        'login/',
+        TokenObtainPairView.as_view(),  # imported
+        name = 'token_obtain_pair'
+    ),
+
+    # Refresh: Generate a new access token
+    path(
+        'token/refresh/',
+        TokenRefreshView.as_view(),  # imported
+        name = 'token_refresh'
+    ),
 ]
