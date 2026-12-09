@@ -20,3 +20,12 @@ class CustomerRegistrationView( generics.CreateAPIView ):
         # The backend assigns the role regardless of what the client sends
         # Even if somebody sends role as admin, the registration view still creates a CUSTOMER. This is an important security measure
         serializer.save(role = User.Role.CUSTOMER)
+
+class TurfOwnerRegistrationView( generics.CreateAPIView ):
+
+    queryset = User.objects.all()
+    serializer_class = CustomerRegistrationSerializer  # Same validation as customer
+    permission_classes = [AllowAny]
+
+    def perform_create( self, serializer): # Same logic as customer
+        serializer.save(role = User.Role.TURF_OWNER) 
