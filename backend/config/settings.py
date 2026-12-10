@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     # Third-party applications
     'rest_framework',
     'corsheaders',  # for React-Django communication
+    'rest_framework_simplejwt.token_blacklist',  # Blacklisting tokens when users log out
 
     # Applications
     'accounts',

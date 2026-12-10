@@ -10,6 +10,8 @@ from rest_framework_simplejwt.views import (
 from .views import (
     CustomerRegistrationView,
     TurfOwnerRegistrationView,
+    UserProfileView,
+    LogoutView,
 )
 
 urlpatterns = [  # list containing the URL patterns for this application
@@ -38,5 +40,17 @@ urlpatterns = [  # list containing the URL patterns for this application
         'token/refresh/',
         TokenRefreshView.as_view(),  # imported
         name = 'token_refresh'
+    ),
+
+    path(
+        'profile/',
+        UserProfileView.as_view(),
+        name = 'user-profile'
+    ),
+
+    path(
+        'logout/',
+        LogoutView.as_view(),
+        name = 'logout'
     ),
 ]

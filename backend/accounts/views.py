@@ -3,8 +3,19 @@
 from rest_framework import generics  # generics – Provides ready-made API views
 from rest_framework.permissions import AllowAny  # AllowAny – Controls API access permissions
 
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated  # For logout api and user profile
+
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError  # For logout api
+
 from .models import User
-from .serializers import CustomerRegistrationSerializer
+from .serializers import (
+    CustomerRegistrationSerializer,
+    UserProfileSerializer,
+)
 
 class CustomerRegistrationView( generics.CreateAPIView ):
 
@@ -29,3 +40,48 @@ class TurfOwnerRegistrationView( generics.CreateAPIView ):
 
     def perform_create( self, serializer): # Same logic as customer
         serializer.save(role = User.Role.TURF_OWNER) 
+
+
+class UserProfileView( generics.RetrieveUpdateAPIView ):  # retrieve and update the currently logged-in user's profile
+
+    serializer_class = UserProfileSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        return self.request.user
+
+
+class LogoutView( APIView ):
+
+    permission_classes = [IsAuthenticated]  # Requires a valid access token
+
+    def post(self, request):
+        refresh_token = request.data.get('refresh')  # Reads the refresh token from the request body
+
+        if not refresh_token:
+            return Response(
+                {'detail': 'Refresh token is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            token = RefreshToken(refresh_token)  # Validates and creates a Simple JWT refresh-token object
+
+            if str(token['user_id']) != str(request.user.id):  # Ensures the token belongs to the logged-in user
+                return Response(
+                    {'detail': 'This token does not belong to this user.'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            token.blacklist()  # Adds the refresh token to the blacklist
+
+            return Response(
+                {'detail': 'Logout successful.'},
+                status=status.HTTP_200_OK
+            )
+
+        except TokenError:  # Handles invalid or expired tokens
+            return Response(
+                {'detail': 'Invalid or expired refresh token.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
