@@ -1,3 +1,16 @@
+from rest_framework.views import APIView
+from rest_framework.response import Response
+
+# Factory to create requests; force_authenticate to manually log in usersicate
+from rest_framework.test import APIRequestFactory, force_authenticate
+
+from accounts.permissions import (  # for testing custom permission classes
+    IsCustomer,
+    IsTurfOwner,
+    IsAdministrator,
+    IsTurfOwnerOrAdmin,
+)
+
 from django.contrib.auth import get_user_model  # Helper to fetch the active User model defined in settings.py
 from django.urls import reverse  # Converts a URL pattern name (e.g., 'customer-register') into its actual URL path
 
@@ -8,7 +21,6 @@ from rest_framework_simplejwt.tokens import RefreshToken  # Used to manually gen
 
 
 User = get_user_model()  # Store the custom User model class so we can create and query users
-
 
 class AuthenticationTests(APITestCase):  # Test suite for registration, login, profile, and logout endpoints
 
@@ -263,3 +275,162 @@ class AuthenticationTests(APITestCase):  # Test suite for registration, login, p
         )
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)  # Confirm the blacklisted token is rejected (401)
+
+class CustomerPermissionTestView(APIView):
+
+    permission_classes = [IsCustomer]
+    def get(self, request):
+        return Response({'message': 'Customer access granted.'})
+
+
+class TurfOwnerPermissionTestView(APIView):
+
+    permission_classes = [IsTurfOwner]
+    def get(self, request):
+        return Response({'message': 'Turf owner access granted.'})
+
+
+class AdministratorPermissionTestView(APIView):
+
+    permission_classes = [IsAdministrator]
+    def get(self, request):
+        return Response({'message': 'Administrator access granted.'})
+
+
+class TurfOwnerOrAdminPermissionTestView(APIView):
+
+    permission_classes = [IsTurfOwnerOrAdmin]
+    def get(self, request):
+        return Response({'message': 'Owner or administrator access granted.'})
+
+
+class RolePermissionTests(APITestCase):
+
+    def setUp(self):
+
+        self.customer = User.objects.create_user(
+            email='customer@test.com',
+            password='TestPassword123!',
+            role=User.Role.CUSTOMER
+        )
+
+        self.owner = User.objects.create_user(
+            email='owner@test.com',
+            password='TestPassword123!',
+            role=User.Role.TURF_OWNER
+        )
+
+        self.admin = User.objects.create_user(
+            email='admin@test.com',
+            password='TestPassword123!',
+            role=User.Role.ADMIN
+        )
+
+        self.factory = APIRequestFactory()  # Creates simulated HTTP requests
+
+
+    def check_permission(self, view_class, user):
+
+        request = self.factory.get('/permission-test/')
+
+        # Allows us to simulate a request from a particular authenticated user without generating and passing JWT tokens
+        force_authenticate(request, user=user)
+
+        response = view_class.as_view()(request)  # Runs the actual DRF view, including its permission checks
+        return response
+
+
+    # IsCustomer tests
+
+    def test_customer_permission(self):
+
+        response = self.check_permission(
+            CustomerPermissionTestView,
+            self.customer
+        )
+
+        self.assertEqual(response.status_code, 200)  # assertEqual() checks whether both values are equal. If the response is 200, the test passes; else fails
+
+
+    def test_non_customer_denied(self):
+
+        for user in [self.owner, self.admin]:
+
+            response = self.check_permission(
+                CustomerPermissionTestView,
+                user
+            )
+
+            self.assertEqual(response.status_code, 403)
+
+
+    # IsTurfOwner tests
+
+    def test_turf_owner_permission(self):
+
+        response = self.check_permission(
+            TurfOwnerPermissionTestView,
+            self.owner
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+
+    def test_non_owner_denied(self):
+
+        for user in [self.customer, self.admin]:
+
+            response = self.check_permission(
+                TurfOwnerPermissionTestView,
+                user
+            )
+
+            self.assertEqual(response.status_code, 403)
+
+
+    # IsAdministrator tests
+
+    def test_administrator_permission(self):
+
+        response = self.check_permission(
+            AdministratorPermissionTestView,
+            self.admin
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+
+    def test_non_administrator_denied(self):
+
+        for user in [self.customer, self.owner]:
+
+            response = self.check_permission(
+                AdministratorPermissionTestView,
+                user
+            )
+
+            self.assertEqual(response.status_code, 403)
+
+
+    # IsTurfOwnerOrAdmin tests
+
+    def test_turf_owner_or_admin_permission(self):
+
+        for user in [self.owner, self.admin]:
+
+            response = self.check_permission(
+                TurfOwnerOrAdminPermissionTestView,
+                user
+            )
+
+            self.assertEqual(response.status_code, 200)
+
+
+    def test_customer_denied_from_owner_or_admin_permission(self):
+
+        response = self.check_permission(
+            TurfOwnerOrAdminPermissionTestView,
+            self.customer
+        )
+
+        self.assertEqual(response.status_code, 403)
