@@ -29,7 +29,7 @@ class TurfListCreateView( generics.ListCreateAPIView ):  # GET and POST
         if user.role == 'ADMIN':  # Admin can see all turfs
             return Turf.objects.all()
 
-        if user.role == 'TURF_OWNWER':
+        if user.role == 'TURF_OWNER':
             return Turf.objects.filter( owner = user )  # owner sees only their own listings
         
         # Customers can see only approved turfs
@@ -61,4 +61,4 @@ class TurfDetailView (generics.RetrieveUpdateDestroyAPIView ):  # GET, PUT, PATC
         if user.role == 'TURF_OWNER':
             return Turf.objects.filter ( owner = user )
 
-        return Turf.object.filter( status = Turf.Status.APPROVED )
+        return Turf.objects.filter( status = Turf.Status.APPROVED )
