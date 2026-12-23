@@ -273,3 +273,144 @@ class TurfManagementTests( APITestCase ):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)  # Admins can view pending turfs for review/approval
+
+
+    def test_admin_can_approve_pending_turf(self):  # Admins can approve pending turfs
+
+        self.client.force_authenticate(user=self.admin)  # Authenticates without generating and passing JWT tokens during automated tests
+
+        url = reverse(
+            'turf-approve',
+            kwargs={'pk': self.pending_turf.id}
+        )
+
+        response = self.client.patch(url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.pending_turf.refresh_from_db()  # reloads the object's latest values from the database
+
+        self.assertEqual(
+            self.pending_turf.status,
+            Turf.Status.APPROVED
+        )
+
+
+    def test_admin_can_reject_pending_turf(self):  # Admins can reject pending turfs
+
+        self.client.force_authenticate(user=self.admin)
+
+        url = reverse(
+            'turf-reject',
+            kwargs={'pk': self.pending_turf.id}
+        )
+
+        response = self.client.patch(url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.pending_turf.refresh_from_db()
+
+        self.assertEqual(
+            self.pending_turf.status,
+            Turf.Status.REJECTED
+        )
+
+
+    def test_admin_cannot_approve_already_approved_turf(self):  # Admins cannot approve already approved turfs
+
+        self.client.force_authenticate(user=self.admin)
+
+        url = reverse(
+            'turf-approve',
+            kwargs={'pk': self.turf.id}
+        )
+
+        response = self.client.patch(url)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+    def test_admin_cannot_reject_already_rejected_turf(self):  # Admins cannot reject already rejected turfs
+
+        rejected_turf = Turf.objects.create(
+            owner=self.owner,
+            name='Rejected Turf',
+            description='A rejected turf.',
+            address='Main Road',
+            city='Kozhikode',
+            district='Kozhikode',
+            state='Kerala',
+            pincode='673003',
+            sport_type='FOOTBALL',
+            surface_type='ARTIFICIAL_TURF',
+            price_per_hour='1000.00',
+            status=Turf.Status.REJECTED
+        )
+
+        self.client.force_authenticate(user=self.admin)
+
+        url = reverse(
+            'turf-reject',
+            kwargs={'pk': rejected_turf.id}
+        )
+
+        response = self.client.patch(url)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+    def test_owner_cannot_approve_pending_turf(self):  # Owner cannot approve pending turfs
+
+        self.client.force_authenticate(user=self.owner)
+
+        url = reverse(
+            'turf-approve',
+            kwargs={'pk': self.pending_turf.id}
+        )
+
+        response = self.client.patch(url)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)  # 403 FORBIDDEN
+
+
+    def test_owner_cannot_reject_pending_turf(self):  # Owner cannot reject pending turfs
+
+        self.client.force_authenticate(user=self.owner)
+
+        url = reverse(
+            'turf-reject',
+            kwargs={'pk': self.pending_turf.id}
+        )
+
+        response = self.client.patch(url)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+    def test_customer_cannot_approve_pending_turf(self):  # Customer cannot approve pending turfs
+
+        self.client.force_authenticate(user=self.customer)
+
+        url = reverse(
+            'turf-approve',
+            kwargs={'pk': self.pending_turf.id}
+        )
+
+        response = self.client.patch(url)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+    def test_customer_cannot_reject_pending_turf(self):  # Customer cannot reject pending turfs
+
+        self.client.force_authenticate(user=self.customer)
+
+        url = reverse(
+            'turf-reject',
+            kwargs={'pk': self.pending_turf.id}
+        )
+
+        response = self.client.patch(url)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
